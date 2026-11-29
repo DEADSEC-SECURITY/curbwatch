@@ -24,7 +24,7 @@ All options have safe defaults; a fresh database contains no cars or default use
 | `PARKING_TIMEZONE_LABEL` | `Eastern time` for the default zone | Human-readable frontend/email label; another zone defaults to its IANA name |
 | `PARKING_CORS_ORIGINS` | local Vite origins for HTTP; empty for HTTPS | Comma-separated separate frontend origins; same-origin deployments need none |
 
-`CURBWATCH_IMAGE` and `REDIS_IMAGE` optionally change the Compose image names. The source-build `compose.yaml` defaults to `curbwatch:local`; the standalone `compose.hub.yaml` defaults to `elgon2003/curbwatch:latest` and has no build step. Set `CURBWATCH_IMAGE=elgon2003/curbwatch:0.1.0` to pin a release. Container listeners and host-published interfaces are distinct. External HTTPS origins must match the reverse proxy hostname; no path-prefix hosting is supported. Reverse-proxy access logs should omit OIDC callback query strings and all credentials.
+`CURBWATCH_IMAGE` and `REDIS_IMAGE` optionally change the Compose image names. The source-build `compose.yaml` defaults to `curbwatch:local`; the standalone `compose.hub.yaml` defaults to `ghcr.io/deadsec-security/curbwatch:latest` and has no build step. Set `CURBWATCH_IMAGE=ghcr.io/deadsec-security/curbwatch:0.1.0` to pin a release. Container listeners and host-published interfaces are distinct. External HTTPS origins must match the reverse proxy hostname; no path-prefix hosting is supported. Reverse-proxy access logs should omit OIDC callback query strings and all credentials.
 
 ## Collection, map and source
 
