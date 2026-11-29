@@ -1,7 +1,7 @@
-# Deploy the published Docker Hub image; no source checkout or build is needed.
+# Deploy the published GitHub Container Registry image; no source checkout or build is needed.
 name: curbwatch
 x-app: &app
-  image: ${CURBWATCH_IMAGE:-elgon2003/curbwatch:latest}
+  image: ${CURBWATCH_IMAGE:-ghcr.io/deadsec-security/curbwatch:latest}
   restart: unless-stopped
   env_file:
     - path: .env

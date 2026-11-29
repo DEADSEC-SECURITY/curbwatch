@@ -41,14 +41,14 @@ The monthly report groups outstanding tickets by vehicle and includes balances, 
 
 </details>
 
-## Deploy from Docker Hub
+## Deploy from GitHub Container Registry
 
-The published image is [elgon2003/curbwatch](https://hub.docker.com/r/elgon2003/curbwatch) for Linux amd64. Requires Docker with Compose v2.24+.
+The published image is [ghcr.io/deadsec-security/curbwatch](https://github.com/users/DEADSEC-SECURITY/packages/container/package/curbwatch) for Linux amd64. Requires Docker with Compose v2.24+.
 
 Run these commands in an empty deployment directory. The first command extracts the included Compose file from the image; no source checkout or build is needed.
 
 ```sh
-docker run --rm --entrypoint cat elgon2003/curbwatch:latest /app/.deploy/compose.yaml > compose.yaml
+docker run --rm --entrypoint cat ghcr.io/deadsec-security/curbwatch:latest /app/.deploy/compose.yaml > compose.yaml
 docker compose up -d
 docker compose exec api python -m backend.manage create-admin --email you@example.com
 ```
@@ -60,10 +60,10 @@ For external access, configure the two public base URLs and a trusted HTTPS reve
 To customize deployment settings, extract the environment template and edit `.env` before starting:
 
 ```sh
-docker run --rm --entrypoint cat elgon2003/curbwatch:latest /app/.deploy/env.example > .env
+docker run --rm --entrypoint cat ghcr.io/deadsec-security/curbwatch:latest /app/.deploy/env.example > .env
 ```
 
-Update with `docker compose pull && docker compose up -d`. The named data volume persists across container updates. Set `CURBWATCH_IMAGE=elgon2003/curbwatch:0.3.0` in `.env` to pin a version.
+Update with `docker compose pull && docker compose up -d`. For existing Docker Hub deployments, set `CURBWATCH_IMAGE=ghcr.io/deadsec-security/curbwatch:latest` in your existing `.env` before pulling. The named data volume persists across container updates. Set `CURBWATCH_IMAGE=ghcr.io/deadsec-security/curbwatch:0.3.1` in `.env` to pin a version.
 
 To build from source instead, clone this repository, copy `.env.example` to `.env`, and run `docker compose up --build -d` with the repository's original `compose.yaml`. See [deployment and publishing](docs/deployment.md) for details.
 

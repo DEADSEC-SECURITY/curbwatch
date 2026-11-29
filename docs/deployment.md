@@ -14,12 +14,12 @@ Compose and the Terraform example create a fresh named volume. They do not autom
 
 ## Deploy the published image
 
-The Docker Hub image is `elgon2003/curbwatch`, currently for `linux/amd64`. It includes the built frontend, bundled OCR assets, all service roles, license notices and deployment templates. There are no default accounts or personal records in the image.
+The GitHub Container Registry image is `ghcr.io/deadsec-security/curbwatch`, currently for `linux/amd64`. It includes the built frontend, bundled OCR assets, all service roles, license notices and deployment templates. There are no default accounts or personal records in the image.
 
 Create an empty deployment directory, then extract the standalone Compose file from the image:
 
 ```sh
-docker run --rm --entrypoint cat elgon2003/curbwatch:latest /app/.deploy/compose.yaml > compose.yaml
+docker run --rm --entrypoint cat ghcr.io/deadsec-security/curbwatch:latest /app/.deploy/compose.yaml > compose.yaml
 docker compose up -d
 docker compose exec api python -m backend.manage create-admin --email you@example.com
 ```
@@ -29,10 +29,10 @@ Open `http://127.0.0.1:8000`. Shared map links use port 8002. This starts Redis,
 For custom settings, extract the included public template and edit `.env` before startup:
 
 ```sh
-docker run --rm --entrypoint cat elgon2003/curbwatch:latest /app/.deploy/env.example > .env
+docker run --rm --entrypoint cat ghcr.io/deadsec-security/curbwatch:latest /app/.deploy/env.example > .env
 ```
 
-For example, set `CURBWATCH_IMAGE=elgon2003/curbwatch:0.3.0` to pin a release, or configure external HTTPS origins. Do not overwrite an existing `.env` when updating. To update containers while retaining their volume:
+For example, set `CURBWATCH_IMAGE=ghcr.io/deadsec-security/curbwatch:0.3.1` to pin a release, or configure external HTTPS origins. Do not overwrite an existing `.env` when updating. For existing Docker Hub deployments, set `CURBWATCH_IMAGE=ghcr.io/deadsec-security/curbwatch:latest` in your existing `.env` before pulling. To update containers while retaining their volume:
 
 ```sh
 docker compose pull
@@ -65,19 +65,16 @@ services:
 
 Mount files required by any other role there too if using a secret broker URL or external auth key. Set the corresponding `_FILE` options in `.env`; files must be readable by uid 10001. Compose merges distinct mount targets with the base data-volume mount. The Terraform example accepts a map of individual read-only host files and never reads their contents into configuration.
 
-## Publish to Docker Hub
+## Publish to GitHub Container Registry
 
-For a manual publish, authenticate with `docker login` and build from a reviewed checkout. Use a new version tag for each release; update `latest` to the same tested image:
+The [container publishing workflow](../.github/workflows/publish-image.yml)
+runs CI before pushing the Linux amd64 image with SBOM and provenance
+attestations. It signs in to GitHub Container Registry with the repository's
+built-in `GITHUB_TOKEN` and package write permission.
 
-```sh
-docker build --build-arg VERSION=0.3.0 --build-arg VCS_REF="$(git rev-parse HEAD)" -t elgon2003/curbwatch:0.3.0 .
-docker run --rm -e PARKING_FETCH_STREETS_ON_START=false elgon2003/curbwatch:0.3.0 init
-docker tag elgon2003/curbwatch:0.3.0 elgon2003/curbwatch:latest
-docker push elgon2003/curbwatch:0.3.0
-docker push elgon2003/curbwatch:latest
-```
-
-The [Publish Docker image workflow](../.github/workflows/publish-image.yml) runs the existing CI checks before publishing. Add a Docker Hub personal access token for `elgon2003` with write access as the GitHub Actions repository secret `DOCKERHUB_TOKEN`. Never commit the token. Run the workflow manually with a tag, or publish a GitHub release: `v0.3.0` publishes `0.3.0`, and a stable release also updates `latest`. Prereleases do not update `latest`. The workflow builds Linux amd64 images, includes SBOM/provenance attestations, and pins its actions to reviewed revisions.
+Publish a versioned GitHub release to push the corresponding container tag
+and update `latest` for stable releases. A prerelease publishes its own tag.
+To publish a single tag, run the workflow manually with that tag.
 
 ## Reverse proxy and HTTPS
 
