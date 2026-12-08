@@ -46,7 +46,13 @@ SHARE_HOST = os.environ.get("PARKING_SHARE_HOST", HOST)
 SHARE_PORT = integer("PARKING_SHARE_PORT", 8002, 1, 65535)
 BROKER_URL = secret("CELERY_BROKER_URL", "redis://127.0.0.1:6381/0")
 TASK_QUEUE = os.environ.get("PARKING_TASK_QUEUE", "parking_checker")
-CHECK_INTERVAL_SECONDS = integer("PARKING_CHECK_INTERVAL_SECONDS", 3600, 30, 604800)
+CHECK_INTERVAL_SECONDS = integer("PARKING_CHECK_INTERVAL_SECONDS", 1800, 30, 604800)
+PUBLIC_TICKET_QUEUE = f"{TASK_QUEUE}_public_tickets"
+PUBLIC_TICKET_SOURCE_URL = os.environ.get(
+    "PARKING_PUBLIC_TICKET_SOURCE_URL",
+    "https://services6.arcgis.com/bdPqSfflsdgFRVVM/ArcGIS/rest/services/Parking_Violations_2023_Present/FeatureServer/0",
+).rstrip("/")
+PUBLIC_TICKET_TIMEZONE = ZoneInfo("America/New_York")
 COLLECTOR_DELAY_SECONDS = number("PARKING_COLLECTOR_DELAY_SECONDS", 1.1, 0, 60)
 PORTAL_URL = os.environ.get("PARKING_PORTAL_URL", "https://mvb.syr.gov").rstrip("/")
 PORTAL_TIMEOUT_SECONDS = number("PARKING_PORTAL_TIMEOUT_SECONDS", 25, 1, 120)

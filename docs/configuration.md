@@ -16,10 +16,10 @@ All options have safe defaults; a fresh database contains no cars or default use
 | `PARKING_LISTEN_ADDRESS` | `127.0.0.1` | Compose host interface for published ports |
 | `PARKING_BASE_URL` | `http://127.0.0.1:8000` | Exact external owner origin for OIDC callbacks, invitations and origin checks |
 | `PARKING_SHARE_BASE_URL` | `http://127.0.0.1:8002` | External origin embedded in new restricted links |
-| `PARKING_ROLE` | `api` | Image role when no command argument is supplied: api/viewer/worker/scheduler/init |
+| `PARKING_ROLE` | `api` | Image role when no command argument is supplied: api/viewer/worker/public-ticket-worker/scheduler/init |
 | `CELERY_BROKER_URL` | native `redis://127.0.0.1:6381/0` | Queue connection; Compose defaults to `redis://redis:6379/0` |
 | `CELERY_BROKER_URL_FILE` | unset | Secret-file alternative, e.g. a credential-bearing Redis URL |
-| `PARKING_TASK_QUEUE` | `parking_checker` | Use the same queue on API, worker and scheduler |
+| `PARKING_TASK_QUEUE` | `parking_checker` | Base queue for plate checks and mail. The public-ticket worker uses this name with `_public_tickets` appended |
 | `PARKING_TIMEZONE` | `America/New_York` | Valid IANA timezone for display, schedules, activity windows and ticket age |
 | `PARKING_TIMEZONE_LABEL` | `Eastern time` for the default zone | Human-readable frontend/email label; another zone defaults to its IANA name |
 | `PARKING_CORS_ORIGINS` | local Vite origins for HTTP; empty for HTTPS | Comma-separated separate frontend origins; same-origin deployments need none |
@@ -30,7 +30,8 @@ All options have safe defaults; a fresh database contains no cars or default use
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `PARKING_CHECK_INTERVAL_SECONDS` | 3600 | Hourly default runs at minute 0; other values use a periodic interval (30–604800) |
+| `PARKING_CHECK_INTERVAL_SECONDS` | 1800 | Plate checks run at minute 0 and 30 in Syracuse. With 3600 they run at minute 0. Other values use a periodic interval (30–604800) |
+| `PARKING_PUBLIC_TICKET_SOURCE_URL` | Syracuse Parking Violations — 2023–Present | Compatible ArcGIS layer. The public-ticket worker checks for changes nightly at midnight in America/New_York |
 | `PARKING_COLLECTOR_DELAY_SECONDS` | 1.1 | Delay between vehicle lookups (0–60); respect the upstream service |
 | `PARKING_PORTAL_URL` | `https://mvb.syr.gov` | Base URL for the included Syracuse-compatible adapter; not a generic municipal adapter switch |
 | `PARKING_PORTAL_TIMEOUT_SECONDS` | 25 | Per-request timeout (1–120) |

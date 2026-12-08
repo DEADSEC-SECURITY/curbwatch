@@ -7,8 +7,8 @@ Self-hosted parking-ticket monitoring, a street activity map, and an installable
 ## What it does
 
 - Add cars with a name and contact email, or quick-add data plates with New York selected and save-and-add-more; check new plates before saving.
-- Collect tickets on a configurable schedule, keeping history and payment/status changes.
-- Explore exact-hour street activity using a week, month, three months, six months, year or all history. No age weighting. These are observations, not live patrol locations or calibrated probabilities.
+- Check monitored plates every 30 minutes by default, keeping history and payment/status changes.
+- Sync Syracuse’s public dataset at midnight and explore how often tickets appeared on the same street, weekday and hour. Choose a history period from one week to all history.
 - Scan a photo or live camera view with on-device OCR. Photos/video are not uploaded.
 - Send an email for each new ticket and a monthly outstanding report with balances, ticket ages and a payment link.
 - Sign in locally or with Authentik/another OIDC provider. No public signup; admins invite users.
@@ -78,7 +78,7 @@ To build from source instead, clone this repository, copy `.env.example` to `.en
 - [Development, testing and repository layout](docs/development.md)
 - [API contracts](docs/api/README.md)
 
-The same image runs `api`, `viewer`, `worker`, `scheduler` and one-shot `init` roles. Runtime frontend configuration is served separately, so changing origins, timezone, map settings or default history does not require rebuilding Vue. SQLite is intended for a single-host deployment with persistent local storage and one scheduler.
+The same image runs `api`, `viewer`, `worker`, `public-ticket-worker`, `scheduler` and one-shot `init` roles. Runtime frontend configuration is served separately, so changing origins, timezone, map settings or default history does not require rebuilding Vue. SQLite is intended for a single-host deployment with persistent local storage and one scheduler.
 
 ## Native development
 

@@ -59,7 +59,7 @@ resource "docker_container" "redis" {
   wait = true
 }
 resource "docker_container" "app" {
-  for_each      = toset(["api", "viewer", "worker", "scheduler"])
+  for_each      = toset(["api", "viewer", "worker", "public-ticket-worker", "scheduler"])
   name          = "${var.name}-${each.key}"
   image         = docker_image.app.image_id
   command       = [each.key]

@@ -47,6 +47,19 @@ def init_db(seed=True):
         );
         CREATE INDEX IF NOT EXISTS ticket_car ON tickets(car_id);
         CREATE INDEX IF NOT EXISTS ticket_time ON tickets(issued_at);
+        CREATE TABLE IF NOT EXISTS public_tickets (
+            ticket_number TEXT PRIMARY KEY NOT NULL, object_id INTEGER NOT NULL,
+            source_issued_ms INTEGER, issued_at TEXT, local_date TEXT, local_hour INTEGER,
+            location TEXT, street_key TEXT, description TEXT, status TEXT,
+            fine_cents INTEGER, latitude REAL, longitude REAL, excluded INTEGER NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS public_ticket_date ON public_tickets(local_date);
+        CREATE TABLE IF NOT EXISTS public_ticket_sync (
+            id INTEGER PRIMARY KEY CHECK (id=1), source_url TEXT NOT NULL,
+            data_edit_ms INTEGER, checked_at TEXT NOT NULL, imported_at TEXT,
+            first_issue_date TEXT, latest_issue_date TEXT, row_count INTEGER,
+            excluded_count INTEGER, error TEXT
+        );
         CREATE TABLE IF NOT EXISTS ticket_changes (
             id INTEGER PRIMARY KEY, ticket_id INTEGER NOT NULL REFERENCES tickets(id),
             recorded_at TEXT NOT NULL, changes TEXT NOT NULL

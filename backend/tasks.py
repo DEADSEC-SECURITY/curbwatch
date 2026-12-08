@@ -3,10 +3,16 @@ from celery.schedules import crontab
 
 from . import config
 from .db import connect, init_db, now
+from .public_tickets import PublicTicketSyncError
+
+PLATE_SCHEDULE = {
+    1800: crontab(minute="0,30"),
+    3600: crontab(minute=0),
+}.get(config.CHECK_INTERVAL_SECONDS, config.CHECK_INTERVAL_SECONDS)
 
 app = Celery("parking_checker", broker=config.BROKER_URL)
 app.conf.update(
-    timezone=config.TIMEZONE,
+    timezone=config.PUBLIC_TICKET_TIMEZONE.key,
     enable_utc=True,
     task_ignore_result=True,
     broker_connection_retry_on_startup=True,
@@ -16,12 +22,16 @@ app.conf.update(
     task_serializer="json",
     accept_content=["json"],
     task_default_queue=config.TASK_QUEUE,
+    task_routes={"parking.sync_public_tickets": {"queue": config.PUBLIC_TICKET_QUEUE}},
     beat_schedule={
-        "hourly-ticket-check": {
+        "scheduled-ticket-check": {
             "task": "parking.check_all",
-            "schedule": crontab(minute=0)
-            if config.CHECK_INTERVAL_SECONDS == 3600
-            else config.CHECK_INTERVAL_SECONDS,
+            "schedule": PLATE_SCHEDULE,
+        },
+        "nightly-public-tickets": {
+            "task": "parking.sync_public_tickets",
+            "schedule": crontab(hour=0, minute=0),
+            "options": {"expires": 3600},
         },
         "email-delivery": {
             "task": "parking.notifications",
@@ -51,6 +61,18 @@ def check_all():
 
     init_db()
     enqueue()
+
+
+@app.task(
+    name="parking.sync_public_tickets",
+    autoretry_for=(PublicTicketSyncError,),
+    retry_kwargs={"max_retries": 2, "countdown": 300},
+    time_limit=2400,
+)
+def sync_public_tickets():
+    from .public_tickets import sync_public_tickets as sync
+
+    return sync()
 
 
 @app.task(name="parking.heartbeat")

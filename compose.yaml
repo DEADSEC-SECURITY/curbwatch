@@ -44,6 +44,9 @@ services:
   worker:
     <<: *app
     command: ["worker"]
+  public-ticket-worker:
+    <<: *app
+    command: ["public-ticket-worker"]
   scheduler:
     <<: *app
     command: ["scheduler"]

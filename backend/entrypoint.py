@@ -1,4 +1,4 @@
-"""One image, explicit roles: api, viewer, worker, scheduler, or init."""
+"""One image with separate workers for plate checks and the public export."""
 
 import os
 import sys
@@ -9,8 +9,10 @@ from .db import init_db
 
 def main():
     role = sys.argv[1] if len(sys.argv) > 1 else os.environ.get("PARKING_ROLE", "api")
-    if role not in ("api", "viewer", "worker", "scheduler", "init"):
-        raise SystemExit("PARKING_ROLE must be api, viewer, worker, scheduler or init")
+    if role not in ("api", "viewer", "worker", "public-ticket-worker", "scheduler", "init"):
+        raise SystemExit(
+            "PARKING_ROLE must be api, viewer, worker, public-ticket-worker, scheduler or init"
+        )
     init_db(seed=False)
     if role in ("api", "init"):
         from .auth import bootstrap_admin
@@ -45,15 +47,24 @@ def main():
         ]
     else:
         command = [sys.executable, "-m", "celery", "-A", "backend.tasks:app"]
-        command += (
-            ["worker", "--pool=solo", "--concurrency=1", "--loglevel=INFO"]
-            if role == "worker"
-            else [
+        if role == "scheduler":
+            command += [
                 "beat",
                 "--loglevel=INFO",
                 "--schedule=" + str(config.DATA_DIR / "celerybeat-schedule"),
             ]
-        )
+        else:
+            queue = config.TASK_QUEUE if role == "worker" else config.PUBLIC_TICKET_QUEUE
+            command += [
+                "worker",
+                "--pool=solo",
+                "--concurrency=1",
+                "--loglevel=INFO",
+                "--queues",
+                queue,
+                "--hostname",
+                f"{role}@%h",
+            ]
     os.execvp(command[0], command)
 
 

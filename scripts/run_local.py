@@ -1,4 +1,4 @@
-"""Run the local API, Celery worker, and hourly scheduler together."""
+"""Run the local APIs, Celery workers, and scheduler together."""
 
 import fcntl
 import os
@@ -107,16 +107,12 @@ def main():
             "--port",
             str(config.SHARE_PORT),
         ],
-        "worker": [
+        "worker": [sys.executable, "-m", "backend.entrypoint", "worker"],
+        "public-ticket-worker": [
             sys.executable,
             "-m",
-            "celery",
-            "-A",
-            "backend.tasks:app",
-            "worker",
-            "--pool=solo",
-            "--concurrency=1",
-            "--loglevel=INFO",
+            "backend.entrypoint",
+            "public-ticket-worker",
         ],
         "scheduler": [
             sys.executable,

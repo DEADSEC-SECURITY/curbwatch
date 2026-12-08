@@ -1,4 +1,5 @@
 <script setup>
+import { activityEvidence, activitySource, cityActivity } from "../activity";
 import { computed, onMounted, watch } from "vue";
 import {
   MapPin,
@@ -92,6 +93,10 @@ const explanation = computed(() => {
   if (!street.value) return messages[state.value] || "Loading street coverage…";
   if (!data.value)
     return error.value || "Looking at the last 90 days of verified tickets.";
+  if (cityActivity(data.value))
+    return summary.value
+      ? activityEvidence(summary.value, true)
+      : "Syracuse has no matched ticket data for this street in the selected history.";
   if (!summary.value?.sample_tickets)
     return "No verified tickets at this hour in the last 90 days on this street. That doesn’t mean there is no enforcement.";
   return `${summary.value.sample_tickets} tickets at this hour across ${summary.value.distinct_days} separate ${summary.value.distinct_days === 1 ? "day" : "days"}, in the last 90 days.`;
@@ -193,6 +198,9 @@ onMounted(nearby.start);
             : `Activity updated ${time(updatedAt)}`
         }}
       </div>
+      <div v-if="cityActivity(data)" class="nearby-updated">
+        {{ activitySource(data) }}
+      </div>
       <details
         class="street-picker"
         :open="state === 'ambiguous' && !manualStreet"
@@ -237,12 +245,17 @@ onMounted(nearby.start);
       </details>
       <details class="nearby-evidence">
         <summary><CircleHelp :size="15" />What does this tell me?</summary>
-        <p>
+        <p v-if="cityActivity(data)">
+          Syracuse’s records show how often tickets appeared on this street on
+          comparable dates. Estimates use the same weekday and hour. Each street
+          can cover multiple blocks and both sides of the road.
+        </p>
+        <p v-else>
           This is historical activity from monitored plates, not a probability
           of getting a ticket or a live patrol report. It covers the whole
           street, not your exact block or side of the road.
         </p>
-        <p v-if="summary">
+        <p v-if="summary && !cityActivity(data)">
           At this hour: {{ summary.distinct_days }} of
           {{ summary.observed_days }} ticketed days. A level needs at least
           three tickets across two dates. All weekdays count equally; days

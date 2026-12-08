@@ -1,4 +1,5 @@
 <script setup>
+import { activityEvidence, activitySource, cityActivity } from "./activity";
 import { runtime } from "./runtime";
 import {
   ref,
@@ -367,7 +368,13 @@ onBeforeUnmount(() => {
           }}</span>
           <dl>
             <div>
-              <dt>Exact-hour tickets</dt>
+              <dt>
+                {{
+                  cityActivity(activity)
+                    ? "Comparable tickets"
+                    : "Exact-hour tickets"
+                }}
+              </dt>
               <dd>{{ summary.sample_tickets }}</dd>
             </div>
             <div>
@@ -375,21 +382,29 @@ onBeforeUnmount(() => {
               <dd>{{ summary.distinct_days }}</dd>
             </div>
             <div>
-              <dt>Ticketed days at this hour</dt>
+              <dt>
+                {{
+                  cityActivity(activity)
+                    ? "Comparable dates with tickets"
+                    : "Ticketed days at this hour"
+                }}
+              </dt>
               <dd>{{ summary.distinct_days }} / {{ summary.observed_days }}</dd>
             </div>
             <div>
-              <dt>Tickets / observed day</dt>
+              <dt>
+                {{
+                  cityActivity(activity)
+                    ? "Tickets / comparable date"
+                    : "Tickets / observed day"
+                }}
+              </dt>
               <dd>{{ summary.tickets_per_observed_day ?? "—" }}</dd>
             </div>
           </dl>
           <p class="detail-note">
             {{ summary.basis }}.
-            {{
-              summary.score === null
-                ? "Fewer than three exact-hour tickets across two dates; shown as limited data."
-                : "Color reflects the share of this street’s ticketed days with a ticket at this hour."
-            }}
+            {{ activityEvidence(summary, cityActivity(activity)) }}
           </p>
         </div>
         <div v-else class="street-list">
@@ -420,9 +435,7 @@ onBeforeUnmount(() => {
         <div class="street-panel-footer">
           <CircleHelp :size="17" />
           <p>
-            Based on monitored plates.<br /><strong
-              >Limited data doesn’t mean no enforcement.</strong
-            >
+            {{ activitySource(activity) }}
           </p>
         </div>
       </aside>
@@ -430,9 +443,8 @@ onBeforeUnmount(() => {
     <footer class="shared-footer">
       <Clock3 :size="15" />
       <p>
-        Historical activity from the selected period. Colors summarize ticketed
-        days, not the chance an officer is present. Vehicle and ticket records
-        are private.
+        Historical tickets from the selected period. Shared maps show street
+        totals and historical ticket frequency.
       </p>
     </footer>
   </div>

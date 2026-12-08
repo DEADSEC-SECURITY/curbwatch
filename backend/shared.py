@@ -11,7 +11,7 @@ from fastapi.responses import Response, FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import config
-from .activity import activity, HistoryDays
+from .activity import activity, public_activity, HistoryDays
 from .db import connect, init_db
 from .sharing import require_share
 from .streets import street_data
@@ -81,8 +81,18 @@ def safe_activity(result):
     # Allowlist nested properties too; never serialize ticket rows to viewers.
     return {
         key: result[key]
-        for key in ("type", "hourly_counts", "date", "hour", "timezone", "period", "model")
+        for key in (
+            "type",
+            "source",
+            "hourly_counts",
+            "date",
+            "hour",
+            "timezone",
+            "period",
+            "model",
+        )
     } | {
+        "dataset": result.get("dataset"),
         "streets": [summary(street) for street in result["streets"]],
         "features": [
             {
@@ -104,14 +114,21 @@ def shared_activity(
 ):
     if "car_id" in request.query_params:
         raise HTTPException(400, "Vehicle filtering is not available on shared maps")
-    current = datetime.now(ZoneInfo(config.TIMEZONE))
     with connect() as db:
+        db.execute("BEGIN")
+        city_now = datetime.now(config.PUBLIC_TICKET_TIMEZONE)
+        city = public_activity(
+            db, day or city_now.date(), hour if hour is not None else city_now.hour, history_days
+        )
+        if city is not None:
+            return safe_activity(city)
         rows = [
             dict(row)
             for row in db.execute(
                 "SELECT issued_at,time_source,street_key,location_name FROM tickets"
             )
         ]
+    current = datetime.now(ZoneInfo(config.TIMEZONE))
     return safe_activity(
         activity(
             rows, day or current.date(), hour if hour is not None else current.hour, history_days

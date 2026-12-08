@@ -35,7 +35,7 @@ See `.env.example` for copyable variable names. Restart the native launcher/API/
 
 ## New ticket behavior
 
-A collector discovery (hourly or Check now) that inserts a previously unseen ticket also inserts one durable outbox event in the **same SQLite transaction**. Subsequent checks and balance/status changes do not create more alerts. New-ticket alerts start with future checks. A newly added vehicle's initial saved history and manual imports are not emailed as a historical batch. No email is queued while the master switch or ticket-alert switch is off. A valid car recipient is required at the time of discovery; later adding an email does not send old alerts retrospectively.
+A plate check that inserts a previously unseen ticket also inserts one durable outbox event in the **same SQLite transaction**. The default schedule runs every 30 minutes. Subsequent checks and balance/status changes do not create more alerts. New-ticket alerts start with future checks. A newly added vehicle's initial saved history, manual imports and public dataset syncs produce no historical notifications. A valid car recipient and enabled ticket alerts are required at the time of discovery.
 
 Each email contains the vehicle name/plate/state, ticket number, violation/location, verified issue date and age where available, current status, charges and current outstanding amount. The **Pay tickets** button opens exactly `https://mvb.syr.gov/`; it does not submit payment or claim that a ticket is paid.
 

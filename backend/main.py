@@ -16,7 +16,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator, model_validator, EmailStr, ConfigDict
 
 from . import config
-from .activity import activity, HistoryDays
+from .activity import activity, public_activity, HistoryDays
 from .collector import enqueue
 from .db import connect, init_db, now, upsert_ticket
 from .portal import cents, issue_time, normalize_ticket, PortalError, SyracusePortal
@@ -366,12 +366,30 @@ def tickets(
         rows = db.execute(
             f"""SELECT t.id,t.ticket_number,t.car_id,t.issued_at,t.time_source,t.description,
                 t.location_name,t.street_key,t.fine_cents,t.balance_cents,t.surcharge_cents,t.additional_fees_cents,t.status,t.status_id,
-                t.first_seen_at,t.last_seen_at,c.plate,c.plate_state,c.name AS car_name
-                FROM tickets t JOIN cars c ON c.id=t.car_id {where}
+                t.first_seen_at,t.last_seen_at,c.plate,c.plate_state,c.name AS car_name,
+                p.ticket_number AS public_ticket_number,p.issued_at AS public_issued_at,
+                p.location AS public_location,p.description AS public_description,
+                p.status AS public_status,p.fine_cents AS public_fine_cents,
+                p.latitude AS public_latitude,p.longitude AS public_longitude,
+                s.imported_at AS public_retrieved_at
+                FROM tickets t JOIN cars c ON c.id=t.car_id
+                LEFT JOIN public_tickets p ON p.ticket_number=t.ticket_number
+                LEFT JOIN public_ticket_sync s ON s.id=1 AND p.ticket_number IS NOT NULL
+                {where}
                 ORDER BY t.issued_at DESC,t.id DESC LIMIT ?""",
             params + [limit],
         )
-        return [dict(row) for row in rows]
+        result = []
+        for row in rows:
+            ticket = dict(row)
+            public_record = {
+                key.removeprefix("public_"): ticket.pop(key)
+                for key in dict(row)
+                if key.startswith("public_")
+            }
+            ticket["public_record"] = public_record if public_record["ticket_number"] else None
+            result.append(ticket)
+        return result
 
 
 @app.get("/api/tickets/{ticket_id}/changes", dependencies=[Depends(require_user)])
@@ -441,8 +459,18 @@ def get_activity(
     car_id: int | None = None,
     history_days: HistoryDays = config.DEFAULT_HISTORY_DAYS,
 ):
-    current = datetime.now(ZoneInfo(config.TIMEZONE))
     with connect() as db:
+        db.execute("BEGIN")
+        if car_id is None:
+            city_now = datetime.now(config.PUBLIC_TICKET_TIMEZONE)
+            city = public_activity(
+                db,
+                day or city_now.date(),
+                hour if hour is not None else city_now.hour,
+                history_days,
+            )
+            if city is not None:
+                return city
         rows = [
             dict(row)
             for row in db.execute(
@@ -450,6 +478,7 @@ def get_activity(
                 (car_id,) if car_id else (),
             )
         ]
+    current = datetime.now(ZoneInfo(config.TIMEZONE))
     return activity(
         rows, day or current.date(), hour if hour is not None else current.hour, history_days
     )

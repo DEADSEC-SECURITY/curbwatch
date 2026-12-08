@@ -62,6 +62,7 @@ import plateStates from "./plate-states.json";
 import { online } from "./pwa";
 import { normalizePlate } from "./scanner/candidates";
 import { api, money, dateTime, shortDate, hourLabel, localNow } from "./api";
+import { activityEvidence, activitySource, cityActivity } from "./activity";
 
 const historyDays = ref(String(runtime.defaultHistoryDays));
 const draftKey = `curbwatch-vehicle-draft-${props.user.id}`;
@@ -178,6 +179,7 @@ const streetList = computed(() =>
 const selectedSummary = computed(() =>
   activity.value?.streets?.find((s) => s.street_key === selectedStreet.value),
 );
+const citywide = computed(() => cityActivity(activity.value));
 const streetSheetOpen = computed(
   () => phone.value && Boolean(selectedSummary.value),
 );
@@ -828,7 +830,9 @@ onBeforeUnmount(() => {
                 page === "today"
                   ? "A quick look at your street and your garage."
                   : page === "map"
-                    ? "Explore the patterns behind your parking tickets."
+                    ? citywide
+                      ? "Explore Syracuse parking ticket history by street and hour."
+                      : "Explore the patterns behind your parking tickets."
                     : page === "cars"
                       ? "Cars for you and your friends. Data plates for a fuller street history."
                       : page === "settings"
@@ -950,7 +954,11 @@ onBeforeUnmount(() => {
 
         <template v-if="page === 'map'">
           <div
-            v-if="activity && !activity.period.ticket_count && stats.tickets"
+            v-if="
+              activity &&
+              !activity.period.ticket_count &&
+              (citywide || stats.tickets)
+            "
             class="history-empty-note"
           >
             No verified tickets in this period. Choose a longer period or All
@@ -975,6 +983,12 @@ onBeforeUnmount(() => {
                 ref="mapRef"
                 :activity="activity"
                 :selected="selectedStreet"
+                :context-label="citywide ? 'SYRACUSE OPEN DATA' : undefined"
+                :empty-message="
+                  citywide
+                    ? 'Choose a history period with published Syracuse tickets.'
+                    : undefined
+                "
                 @select="selectedStreet = $event"
               />
               <div class="timeline-panel">
@@ -1101,7 +1115,7 @@ onBeforeUnmount(() => {
                   <p>Activity at {{ hourLabel(hour) }}</p>
                   <div class="evidence-box">
                     <strong>{{ selectedSummary.sample_tickets }}</strong><span
-                      >exact-hour
+                      >{{ citywide ? "Comparable" : "Exact-hour" }}
                       {{
                         selectedSummary.sample_tickets === 1
                           ? "ticket"
@@ -1121,14 +1135,26 @@ onBeforeUnmount(() => {
                       <dd>{{ selectedSummary.period_tickets }}</dd>
                     </div>
                     <div>
-                      <dt>Ticketed days at this hour</dt>
+                      <dt>
+                        {{
+                          citywide
+                            ? "Comparable dates with tickets"
+                            : "Ticketed days at this hour"
+                        }}
+                      </dt>
                       <dd>
                         {{ selectedSummary.distinct_days }} /
                         {{ selectedSummary.observed_days }}
                       </dd>
                     </div>
                     <div>
-                      <dt>Tickets / observed day</dt>
+                      <dt>
+                        {{
+                          citywide
+                            ? "Tickets / comparable date"
+                            : "Tickets / observed day"
+                        }}
+                      </dt>
                       <dd>
                         {{ selectedSummary.tickets_per_observed_day ?? "—" }}
                       </dd>
@@ -1150,26 +1176,21 @@ onBeforeUnmount(() => {
                   </dl>
                   <p class="detail-note">
                     {{ selectedSummary.basis }}.
-                    {{
-                      selectedSummary.score === null
-                        ? "Fewer than three exact-hour tickets across two dates; shown as limited data."
-                        : "Color reflects the share of this street’s ticketed days with a ticket at this hour."
-                    }}
+                    {{ activityEvidence(selectedSummary, citywide) }}
                   </p>
                   <button
                     class="button secondary full"
                     @click="showStreetTickets(selectedSummary.street_key)"
                   >
-                    View street’s tickets<ArrowRight :size="15" />
+                    View my tickets on this street<ArrowRight :size="15" />
                   </button></div
               ></template>
               <template v-else
                 ><div class="street-panel-heading">
                   <div>
                     <h2>
-                      Your streets<span>{{
-                        activity?.streets?.length || 0
-                      }}</span>
+                      {{ citywide ? "Syracuse streets" : "Your streets"
+                      }}<span>{{ activity?.streets?.length || 0 }}</span>
                     </h2>
                     <p>Activity around {{ hourLabel(hour) }}</p>
                   </div>
@@ -1247,9 +1268,7 @@ onBeforeUnmount(() => {
               <div class="street-panel-footer">
                 <CircleHelp :size="16" />
                 <p>
-                  Based on your monitored plates.<br /><strong
-                    >Limited data doesn’t mean no enforcement.</strong
-                  >
+                  {{ activitySource(activity) }}
                 </p>
               </div>
             </aside>
@@ -2012,8 +2031,11 @@ onBeforeUnmount(() => {
           ><span class="eyebrow">READING THE PATTERNS</span>
           <h2>History, with a little context.</h2>
           <p>
-            The map uses tickets for your monitored cars to show historical
-            enforcement activity at the selected hour.
+            {{
+              citywide
+                ? "The city publishes issued tickets. Curbwatch summarizes that history by street, weekday and hour."
+                : "The map shows historical enforcement activity from tickets found for your monitored plates."
+            }}
           </p>
           <div class="help-items">
             <div>
@@ -2022,21 +2044,22 @@ onBeforeUnmount(() => {
                 <strong>You choose the history.</strong> Three months (90 days)
                 is the default. Use the history selector for one week, one
                 month, six months, one year or all history. The period ends on
-                the selected date. Every included ticket counts equally; no age
-                weighting, adjacent-hour smoothing or weekday preference is
-                applied.
+                the selected date. The bars count tickets across the full
+                selected period.
               </p>
             </div>
             <div>
               <span>02</span>
-              <p>
-                <strong>Read the supporting counts.</strong> The index is the
-                share of a street’s ticketed dates with a ticket in the exact
-                selected hour. Green/amber/orange correspond to less than 25%,
-                25–59%, and at least 60% of these dates. A color score needs
-                three tickets across two dates at this hour. Sparse observations
-                are blue dashed; gray means no exact-hour observations in the
-                period.
+              <p v-if="citywide">
+                <strong>Compare the same weekday and hour.</strong> The map
+                counts earlier dates with at least one ticket. It requires four
+                comparable dates and excludes the newest issue date in the feed,
+                which may be incomplete.
+              </p>
+              <p v-else>
+                <strong>Read the supporting counts.</strong> The map uses the
+                share of a street’s ticketed dates with a ticket at the selected
+                hour. A color score needs three tickets across two dates.
               </p>
             </div>
             <div>
@@ -2052,11 +2075,10 @@ onBeforeUnmount(() => {
             <div>
               <span>04</span>
               <p>
-                <strong>An estimate, not a live location.</strong> These are
-                historical observations, not the chance an officer is present.
-                Days without tickets do not tell us whether a monitored car was
-                parked there. Street names may cover multiple blocks. Ticket
-                posting can be delayed.
+                <strong>Read the street-level history.</strong> A street may
+                span multiple blocks. The available data measures issued
+                tickets. Estimating the chance per parked vehicle would also
+                require parking counts and duration.
               </p>
             </div>
           </div>
@@ -2127,6 +2149,24 @@ onBeforeUnmount(() => {
                   : "Unverified / imported"
               }}
             </dd>
+          </div>
+        </dl>
+        <dl v-if="detailTicket.public_record" class="ticket-detail-fields">
+          <div>
+            <dt>Syracuse open-data record</dt>
+            <dd>
+              {{
+                detailTicket.public_record.location || "Location unavailable"
+              }}
+            </dd>
+          </div>
+          <div v-if="detailTicket.public_record.issued_at">
+            <dt>Published issue time</dt>
+            <dd>{{ dateTime(detailTicket.public_record.issued_at) }}</dd>
+          </div>
+          <div v-if="detailTicket.public_record.retrieved_at">
+            <dt>City record imported</dt>
+            <dd>{{ shortDate(detailTicket.public_record.retrieved_at) }}</dd>
           </div>
         </dl>
         <button class="button primary full" @click="detailTicket = null">

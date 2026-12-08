@@ -2,11 +2,12 @@
 
 ## Service layout
 
-One image supports `api`, `viewer`, `worker`, `scheduler` and `init` command arguments (or PARKING_ROLE). All long-running roles use the same persistent SQLite/data directory and queue. Use one scheduler. SQLite/WAL is intended for one host with local storage, not multi-node shared network filesystems. Horizontal API workers do not turn SQLite into a distributed database.
+One image supports `api`, `viewer`, `worker`, `public-ticket-worker`, `scheduler` and `init` command arguments (or PARKING_ROLE). The roles share the persistent SQLite/data directory and broker. Use one scheduler. SQLite/WAL is intended for one host with local storage. Horizontal API workers do not turn SQLite into a distributed database.
 
 - **api** serves the authenticated app, private data APIs, settings and the public login shell.
 - **viewer** serves only restricted read-only map APIs and a separate frontend. It has no owner routes or account management.
 - **worker** performs serialized ticket checks and durable SMTP delivery tasks.
+- **public-ticket-worker** reconciles the public Syracuse export on its own queue. Trigger a first import immediately with `docker compose exec public-ticket-worker python -m backend.public_tickets` or run `.venv/bin/python -m backend.public_tickets` in a native checkout.
 - **scheduler** queues checks/heartbeat/notification maintenance.
 - **init** creates the schema, optional first admin and missing geometry cache, then exits.
 
@@ -24,7 +25,7 @@ docker compose up -d
 docker compose exec api python -m backend.manage create-admin --email you@example.com
 ```
 
-Open `http://127.0.0.1:8000`. Shared map links use port 8002. This starts Redis, the owner app, the restricted map service, one worker and one scheduler. All app roles share a named data volume. The deployment only needs its Compose file and an optional `.env`; it never builds from source.
+Open `http://127.0.0.1:8000`. Shared map links use port 8002. This starts Redis, the owner app, the restricted map service, two workers and one scheduler. All app roles share a named data volume. The deployment only needs its Compose file and an optional `.env`.
 
 For custom settings, extract the included public template and edit `.env` before startup:
 
