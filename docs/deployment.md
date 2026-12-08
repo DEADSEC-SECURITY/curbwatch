@@ -33,12 +33,16 @@ For custom settings, extract the included public template and edit `.env` before
 docker run --rm --entrypoint cat ghcr.io/deadsec-security/curbwatch:latest /app/.deploy/env.example > .env
 ```
 
-For example, set `CURBWATCH_IMAGE=ghcr.io/deadsec-security/curbwatch:0.3.1` to pin a release, or configure external HTTPS origins. Do not overwrite an existing `.env` when updating. For existing Docker Hub deployments, set `CURBWATCH_IMAGE=ghcr.io/deadsec-security/curbwatch:latest` in your existing `.env` before pulling. To update containers while retaining their volume:
+To pin this release, set `CURBWATCH_IMAGE=ghcr.io/deadsec-security/curbwatch:0.4.0` in your existing `.env`. For an unpinned deployment use `ghcr.io/deadsec-security/curbwatch:latest`. When upgrading to v0.4.0, copy the `public-ticket-worker` service from [compose.hub.yaml](../compose.hub.yaml) into your existing Compose file. If you previously set `PARKING_CHECK_INTERVAL_SECONDS=3600`, change it to `1800` for half-hour checks.
+
+To update the containers while retaining their volume:
 
 ```sh
 docker compose pull
 docker compose up -d
 ```
+
+Run `docker compose exec public-ticket-worker python -m backend.public_tickets` to import city data immediately. The scheduler also checks for an update each night at midnight Syracuse time.
 
 The repository's [compose.hub.yaml](../compose.hub.yaml) is the same standalone deployment file. When using that filename directly, add `-f compose.hub.yaml` to Compose commands. Both variants use the `curbwatch` project name and the same named volume as the source-build Compose file when run on the same Docker host. Changing deployment directories does not create a separate garage unless you also choose a different project name with `-p`.
 

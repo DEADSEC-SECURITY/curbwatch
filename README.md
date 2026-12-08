@@ -63,7 +63,7 @@ To customize deployment settings, extract the environment template and edit `.en
 docker run --rm --entrypoint cat ghcr.io/deadsec-security/curbwatch:latest /app/.deploy/env.example > .env
 ```
 
-Update with `docker compose pull && docker compose up -d`. For existing Docker Hub deployments, set `CURBWATCH_IMAGE=ghcr.io/deadsec-security/curbwatch:latest` in your existing `.env` before pulling. The named data volume persists across container updates. Set `CURBWATCH_IMAGE=ghcr.io/deadsec-security/curbwatch:0.3.1` in `.env` to pin a version.
+When upgrading to v0.4.0, add the `public-ticket-worker` service to your Compose configuration. Then run `docker compose pull && docker compose up -d`. The named data volume persists across container updates. Set `CURBWATCH_IMAGE=ghcr.io/deadsec-security/curbwatch:0.4.0` in `.env` to pin this release. See the [deployment guide](docs/deployment.md) for upgrade steps.
 
 To build from source instead, clone this repository, copy `.env.example` to `.env`, and run `docker compose up --build -d` with the repository's original `compose.yaml`. See [deployment and publishing](docs/deployment.md) for details.
 
